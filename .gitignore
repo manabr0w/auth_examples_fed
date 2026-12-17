@@ -103,3 +103,12 @@ dist
 
 # TernJS port file
 .tern-port
+
+# Lab artefacts
+sessions.json
+.tokens/
+video/
+.env.*
+!.env.example
+.run/
+pki/
