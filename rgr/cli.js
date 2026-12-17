@@ -28,9 +28,9 @@ const show = (o) => console.log(JSON.stringify(o, null, 2));
             for (const n of Object.keys(topo.nodes)) {
                 try {
                     const s = await call(n, '/status');
-                    rows[n] = { alive_neighbours: s.alive.join(' '), sessions: s.sessions.filter((v) => v.established).map((v) => v.peer).join(' ') || '-', data_pkts_out: s.link.packetsOut, ctrl_pkts_out: s.link.controlOut, bytes_out: s.link.bytesOut, oversize_dropped: s.link.oversize, mtu: s.link.mtu, 'bit/s': s.link.bitrate };
+                    rows[n] = { neighbours: s.alive.join(' '), sessions: s.sessions.filter((v) => v.established).map((v) => v.peer).join(' ') || '-', data_out: s.link.packetsOut, ctrl_out: s.link.controlOut, bytes_out: s.link.bytesOut, oversize: s.link.oversize, mtu: s.link.mtu, bps: s.link.bitrate };
                 } catch {
-                    rows[n] = { alive_neighbours: 'NOT RUNNING' };
+                    rows[n] = { neighbours: 'NOT RUNNING' };
                 }
             }
             return console.table(rows);
