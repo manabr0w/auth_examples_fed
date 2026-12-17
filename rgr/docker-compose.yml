@@ -1,0 +1,108 @@
+# Each node is a separate container with its own IP; the topology still allows traffic only between neighbours.
+services:
+  ca:
+    build: .
+    image: rgr-node:1.0
+    command: ["node", "ca.js"]
+    environment:
+      PKI_DIR: /pki
+    volumes:
+      - ./pki:/pki:ro
+    ports:
+      - "127.0.0.1:4000:4000"
+  node-a:
+    image: rgr-node:1.0
+    depends_on: [ca]
+    environment:
+      NODE_ID: A
+      TOPOLOGY: /app/topology.docker.json
+      PKI_DIR: /pki
+      CONTROL_HOST: 0.0.0.0
+      RECEIVED_DIR: /tmp/received
+      CERT: ${CERT_A:-node-A}
+      MTU: ${MTU:-96}
+      BITRATE: ${BITRATE:-19200}
+    volumes:
+      - ./pki:/pki:ro
+    ports:
+      - "127.0.0.1:7001:7001"
+  node-b:
+    image: rgr-node:1.0
+    depends_on: [ca]
+    environment:
+      NODE_ID: B
+      TOPOLOGY: /app/topology.docker.json
+      PKI_DIR: /pki
+      CONTROL_HOST: 0.0.0.0
+      RECEIVED_DIR: /tmp/received
+      CERT: ${CERT_B:-node-B}
+      MTU: ${MTU:-96}
+      BITRATE: ${BITRATE:-19200}
+    volumes:
+      - ./pki:/pki:ro
+    ports:
+      - "127.0.0.1:7002:7002"
+  node-c:
+    image: rgr-node:1.0
+    depends_on: [ca]
+    environment:
+      NODE_ID: C
+      TOPOLOGY: /app/topology.docker.json
+      PKI_DIR: /pki
+      CONTROL_HOST: 0.0.0.0
+      RECEIVED_DIR: /tmp/received
+      CERT: ${CERT_C:-node-C}
+      MTU: ${MTU:-96}
+      BITRATE: ${BITRATE:-19200}
+    volumes:
+      - ./pki:/pki:ro
+    ports:
+      - "127.0.0.1:7003:7003"
+  node-d:
+    image: rgr-node:1.0
+    depends_on: [ca]
+    environment:
+      NODE_ID: D
+      TOPOLOGY: /app/topology.docker.json
+      PKI_DIR: /pki
+      CONTROL_HOST: 0.0.0.0
+      RECEIVED_DIR: /tmp/received
+      CERT: ${CERT_D:-node-D}
+      MTU: ${MTU:-96}
+      BITRATE: ${BITRATE:-19200}
+    volumes:
+      - ./pki:/pki:ro
+    ports:
+      - "127.0.0.1:7004:7004"
+  node-e:
+    image: rgr-node:1.0
+    depends_on: [ca]
+    environment:
+      NODE_ID: E
+      TOPOLOGY: /app/topology.docker.json
+      PKI_DIR: /pki
+      CONTROL_HOST: 0.0.0.0
+      RECEIVED_DIR: /tmp/received
+      CERT: ${CERT_E:-node-E}
+      MTU: ${MTU:-96}
+      BITRATE: ${BITRATE:-19200}
+    volumes:
+      - ./pki:/pki:ro
+    ports:
+      - "127.0.0.1:7005:7005"
+  node-f:
+    image: rgr-node:1.0
+    depends_on: [ca]
+    environment:
+      NODE_ID: F
+      TOPOLOGY: /app/topology.docker.json
+      PKI_DIR: /pki
+      CONTROL_HOST: 0.0.0.0
+      RECEIVED_DIR: /tmp/received
+      CERT: ${CERT_F:-node-F}
+      MTU: ${MTU:-96}
+      BITRATE: ${BITRATE:-19200}
+    volumes:
+      - ./pki:/pki:ro
+    ports:
+      - "127.0.0.1:7006:7006"
