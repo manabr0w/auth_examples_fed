@@ -1,0 +1,780 @@
+{
+  "info": {
+    "name": "RGR Secure channel over the network",
+    "description": "RGR. Start the network first: make rgr-up (stop: make rgr-down). Ports: CA 4000, nodes A-F 7001-7006.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 CA and network",
+      "description": "",
+      "item": [
+        {
+          "name": "CA: root certificate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, PEM of RGR Root CA', () => { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.include('BEGIN CERTIFICATE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{rgr_ca}}/root.pem",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "CA: certificate of node-F",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, certificate of node-F', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{rgr_ca}}/cert/node-F",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "A: status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "console.log(json());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://{{rgr_host}}:7001/status",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "A: routing table",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const r = json().routes;",
+                  "Object.entries(r).forEach(([d, v]) => pm.test('A -> ' + d + ': ' + (v.path || v), () => pm.expect(v).to.not.eql('unreachable')));",
+                  "pm.test('A -> F goes A>C>E>F', () => pm.expect(r.F.path).to.eql('A>C>E>F'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://{{rgr_host}}:7001/routes",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Handshake, chat, file, broadcast",
+      "description": "",
+      "item": [
+        {
+          "name": "A -> F: handshake",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('handshake with F over ' + json().path.join('>') + ' in ' + json().ms + ' ms', () => pm.expect(json().peer).to.eql('F'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7001/handshake",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"F\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "A -> F: chat message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, delivered in ' + json().delivered_ms + ' ms, ' + json().packets + ' packets', () => pm.response.to.have.status(200));",
+                  "pm.test('F confirmed the SHA-256 of the text', () => pm.expect(json().ack_hash_ok).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7001/send",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"F\",\n  \"text\": \"Hello F, this is A from Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "F: inbox",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('the message is in the inbox of F', () => pm.expect(JSON.stringify(json())).to.include('Hello F, this is A from Postman'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://{{rgr_host}}:7006/inbox",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "A -> F: file 4200 bytes",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('file_b64', btoa('RGR secure file transfer test line\\n'.repeat(120)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, ' + json().size + ' bytes, ' + json().packets_first_hop + ' packets, ' + json().delivered_ms + ' ms', () => pm.response.to.have.status(200));",
+                  "pm.test('SHA-256 of sender and receiver match', () => pm.expect(json().match).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7001/file",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"F\",\n  \"name\": \"postman_report.txt\",\n  \"content\": \"{{file_b64}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "B: signed broadcast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "console.log(json());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7002/broadcast",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Hello all from Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Link C-E down and up",
+      "description": "",
+      "item": [
+        {
+          "name": "C: link to E down",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7003/link",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peer\": \"E\",\n  \"up\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "E: link to C down",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7005/link",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peer\": \"C\",\n  \"up\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "A: routing table after the failure",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Neighbours notice the silence and flood the new link state.",
+                  "setTimeout(() => {}, 8000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const r = json().routes;",
+                  "Object.entries(r).forEach(([d, v]) => pm.test('A -> ' + d + ': ' + (v.path || v), () => pm.expect(v).to.not.eql('unreachable')));",
+                  "pm.test('A -> F goes A>B>D>E>F', () => pm.expect(r.F.path).to.eql('A>B>D>E>F'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://{{rgr_host}}:7001/routes",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "A -> F: message over the new path",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('delivered, hash confirmed, ' + json().delivered_ms + ' ms', () => pm.expect(json().ack_hash_ok).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7001/send",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"F\",\n  \"text\": \"After the C-E failure\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "C: link to E up",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7003/link",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peer\": \"E\",\n  \"up\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "E: link to C up",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7005/link",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peer\": \"C\",\n  \"up\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 Revoked certificate",
+      "description": "",
+      "item": [
+        {
+          "name": "CA: revoke node-F",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, revoked ' + JSON.stringify(json().revoked), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{rgr_ca}}/revoke",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"node-F\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "B: forget sessions with F",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7002/reset",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peer\": \"F\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "B -> F: handshake is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 500: ' + json().error, () => { pm.response.to.have.status(500); pm.expect(json().error).to.include('revoked'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7002/handshake",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"F\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "CA: restore node-F",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, revoked ' + JSON.stringify(json().revoked), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{rgr_ca}}/unrevoke",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"node-F\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "B -> F: handshake works again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, path ' + (json().path || []).join('>'), () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://{{rgr_host}}:7002/handshake",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"F\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "file_b64",
+      "value": ""
+    }
+  ]
+}

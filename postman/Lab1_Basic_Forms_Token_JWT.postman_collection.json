@@ -1,0 +1,465 @@
+{
+  "info": {
+    "name": "Lab1 Basic Forms Token JWT",
+    "description": "Lab 1. Each folder needs its own app on :3000: make lab1-basic, make lab1-forms, make lab1-token, make lab1-jwt (or ./tools.sh start <name> ...).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 Basic auth (make lab1-basic)",
+      "description": "",
+      "item": [
+        {
+          "name": "GET / without credentials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('WWW-Authenticate: ' + pm.response.headers.get('WWW-Authenticate'), () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.match(/^Basic/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{app}}/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET / DateArt:2408",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Hello DateArt', () => pm.expect(pm.response.text()).to.include('Hello DateArt'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{app}}/",
+            "description": "",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "DateArt",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "2408",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET / wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{app}}/",
+            "description": "",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "DateArt",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "wrong",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Forms and session cookie (make lab1-forms)",
+      "description": "",
+      "item": [
+        {
+          "name": "POST /api/login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.headers.get('Set-Cookie') || '';",
+                  "pm.test('Set-Cookie: ' + c, () => pm.expect(c).to.match(/session=.*HttpOnly/));",
+                  "pm.collectionVariables.set('session', c.match(/session=([^;]+)/)[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{app}}/api/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"Login\",\n  \"password\": \"Password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "GET / with the session cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, user Username', () => { pm.response.to.have.status(200); pm.expect(json().username).to.eql('Username'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "session={{session}}"
+              }
+            ],
+            "url": "{{app}}/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "GET / with an unknown session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('login page instead of data', () => pm.expect(pm.response.text()).to.include('<html'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "session=00000000-0000-0000-0000-000000000000"
+              }
+            ],
+            "url": "{{app}}/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Token in the Authorization header (make lab1-token)",
+      "description": "",
+      "item": [
+        {
+          "name": "POST /api/login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', json().token);",
+                  "pm.test('token: ' + json().token.slice(0, 40), () => pm.expect(json().token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{app}}/api/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"Login\",\n  \"password\": \"Password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET / with the token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, user Username', () => { pm.response.to.have.status(200); pm.expect(json().username).to.eql('Username'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{token}}"
+              }
+            ],
+            "url": "{{app}}/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 JWT, extended task (make lab1-jwt)",
+      "description": "",
+      "item": [
+        {
+          "name": "POST /api/login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('jwt', json().token);",
+                  "pm.test('token: ' + json().token.slice(0, 40), () => pm.expect(json().token).to.be.a('string'));",
+                  "console.log('header', jwtPart(json().token, 0)); console.log('payload', jwtPart(json().token, 1));",
+                  "pm.test('JWT signed with HS256', () => pm.expect(jwtPart(json().token, 0).alg).to.eql('HS256'));",
+                  "pm.test('payload readable by anyone: ' + JSON.stringify(jwtPart(json().token, 1)), () => pm.expect(jwtPart(json().token, 1).username).to.eql('Username'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{app}}/api/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"Login\",\n  \"password\": \"Password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET / with the JWT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, expires_at ' + json().expires_at, () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{app}}/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET / with a forged payload (username Admin)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Same header and signature, new payload: only the server key could sign it.",
+                  "const [h, , s] = pm.collectionVariables.get('jwt').split('.');",
+                  "const p = btoa(JSON.stringify({ username: 'Admin', sub: 'Login', iss: 'token_auth_jwt', exp: 9999999999 })).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');",
+                  "pm.collectionVariables.set('forged_jwt', [h, p, s].join('.'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 401 ' + json().reason, () => { pm.response.to.have.status(401); pm.expect(json().reason).to.eql('ERR_JWS_SIGNATURE_VERIFICATION_FAILED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{app}}/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{forged_jwt}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "session",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "jwt",
+      "value": ""
+    },
+    {
+      "key": "forged_jwt",
+      "value": ""
+    }
+  ]
+}

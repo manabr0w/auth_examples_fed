@@ -85,3 +85,19 @@ make rgr-down
 `MTU=48 make rgr-up` змінює розмір пакета, `CERT_F=rogue make rgr-up` дає вузлу F самопідписаний сертифікат.
 Логи вузлів — `rgr/logs/`, отримані файли — `rgr/received/node-X/`.
 `make rgr-docker-up` запускає ту саму мережу в семи контейнерах.
+
+## Postman
+
+Колекції для всіх робіт — у `postman/` (генеруються командою `node postman/build.js`):
+
+| Колекція | Що потрібно запустити |
+|---|---|
+| `Lab1_Basic_Forms_Token_JWT` | для кожної папки свій застосунок: `make lab1-basic`, `lab1-forms`, `lab1-token`, `lab1-jwt` |
+| `Lab2_Client_credentials_users_roles` | нічого (запити до Auth0) |
+| `Lab3_User_token_refresh_password` | нічого |
+| `Lab4_Auth0_login_register_refresh` | `REFRESH_BEFORE=295 make lab4` |
+| `Lab5_JWT_signature_and_JWE` | `make lab5` |
+| `Lab6_Authorization_code_flow` | `make lab6` |
+| `RGR_Secure_channel_over_the_network` | `make rgr-up` |
+
+Імпорт: Postman → Import → тека `postman/`. Оточення `security-labs.postman_environment.json` — шаблон: домен і client id власного тенанта, пошту і чотири секрети (`kpi_client_secret`, `own_client_secret`, `user_password`, `user_new_password`) вписати в Postman у поле **Current value** — воно лишається на комп'ютері й не синхронізується. У самих колекціях лише змінні `{{…}}`. Кожен запит має тести (`pm.test`), тож Collection Runner показує результат усієї роботи.

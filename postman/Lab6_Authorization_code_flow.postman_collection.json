@@ -1,0 +1,229 @@
+{
+  "info": {
+    "name": "Lab6 Authorization code flow",
+    "description": "Lab 6. Start: ./tools.sh start lab6 node lab6/index.js. Folder 2 runs the whole code flow inside Postman (Auth tab -> Get New Access Token); it needs https://oauth.pstmn.io/v1/callback in Allowed Callback URLs of the Auth0 application.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 The app on localhost:3000",
+      "description": "",
+      "item": [
+        {
+          "name": "GET /login: redirect to /authorize",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 302', () => pm.response.to.have.status(302));",
+                  "// The script sandbox has no URL class, so the query string is split by hand.",
+                  "const loc = pm.response.headers.get('Location');",
+                  "const [base, qs] = loc.split('?');",
+                  "const q = Object.fromEntries(qs.split('&').map((kv) => kv.split('=').map(decodeURIComponent)));",
+                  "console.log('Location', loc);",
+                  "pm.test('to ' + base, () => pm.expect(base.endsWith('/authorize')).to.eql(true));",
+                  "pm.test('response_type=code, response_mode=query, redirect_uri ' + q.redirect_uri, () => { pm.expect(q.response_type).to.eql('code'); pm.expect(q.response_mode).to.eql('query'); });",
+                  "const c = pm.response.headers.get('Set-Cookie') || '';",
+                  "pm.test('state ' + q.state + ' also in an HttpOnly cookie', () => pm.expect(c).to.include('oauth_state=' + q.state).and.to.include('HttpOnly'));",
+                  "pm.collectionVariables.set('state', q.state);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{app}}/login",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /?code=…&state=forged",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 400 ' + pm.response.text(), () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{app}}/?code=abc&state=forged",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        },
+        {
+          "name": "GET /?code=forged&state=<right state>",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 401 ' + pm.response.text() + ': Auth0 refused the code', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "oauth_state={{state}}"
+              }
+            ],
+            "url": "{{app}}/?code=forged&state={{state}}",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Code flow in Postman (optional)",
+      "description": "Auth tab -> Get New Access Token -> log in on the Auth0 page -> Use Token, then Send.",
+      "item": [
+        {
+          "name": "GET /userinfo with the token from the code flow",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+                  "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+                  "",
+                  "pm.test('HTTP 200, user ' + json().email, () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://{{own_domain}}/userinfo",
+            "description": "",
+            "auth": {
+              "type": "oauth2",
+              "oauth2": [
+                {
+                  "key": "grant_type",
+                  "value": "authorization_code",
+                  "type": "string"
+                },
+                {
+                  "key": "authUrl",
+                  "value": "https://{{own_domain}}/authorize",
+                  "type": "string"
+                },
+                {
+                  "key": "accessTokenUrl",
+                  "value": "https://{{own_domain}}/oauth/token",
+                  "type": "string"
+                },
+                {
+                  "key": "clientId",
+                  "value": "{{own_client_id}}",
+                  "type": "string"
+                },
+                {
+                  "key": "clientSecret",
+                  "value": "{{own_client_secret}}",
+                  "type": "string"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid profile email",
+                  "type": "string"
+                },
+                {
+                  "key": "state",
+                  "value": "{{$guid}}",
+                  "type": "string"
+                },
+                {
+                  "key": "redirect_uri",
+                  "value": "https://oauth.pstmn.io/v1/callback",
+                  "type": "string"
+                },
+                {
+                  "key": "useBrowser",
+                  "value": false,
+                  "type": "any"
+                },
+                {
+                  "key": "client_authentication",
+                  "value": "body",
+                  "type": "string"
+                },
+                {
+                  "key": "tokenName",
+                  "value": "auth0-code-flow",
+                  "type": "string"
+                },
+                {
+                  "key": "authRequestParams",
+                  "value": [
+                    {
+                      "key": "audience",
+                      "value": "{{own_audience}}",
+                      "enabled": true,
+                      "send_as": "request_url"
+                    }
+                  ],
+                  "type": "any"
+                },
+                {
+                  "key": "addTokenTo",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "state",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "info": {
+    "name": "Lab5 JWT signature and JWE",
+    "description": "Lab 5. Start: ./tools.sh start lab5 node lab5/index.js",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET the tenant certificate /pem",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 200, X.509 certificate with the public key', () => { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.include('BEGIN CERTIFICATE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "https://{{own_domain}}/pem",
+        "description": "",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "POST /api/login with a wrong password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 401 ' + json().error, () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{app}}/api/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{user_email}}\",\n  \"password\": \"wrong-password\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "POST /api/login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 200, expires in ' + json().expires_in + ' s', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('app_token', json().token);",
+              "const parts = json().token.split('.');",
+              "pm.test('JWE: ' + parts.length + ' parts', () => pm.expect(parts).to.have.length(5));",
+              "pm.test('header ' + JSON.stringify(jwtPart(json().token, 0)), () => pm.expect(jwtPart(json().token, 0)).to.include({ alg: 'dir', enc: 'A256GCM' }));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{app}}/api/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "GET / with the token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 200, ' + json().username + ', token expires ' + new Date(json().token_expires_at * 1000).toLocaleTimeString(), () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{app}}/",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{app_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET / with the JWE tag changed",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const t = pm.collectionVariables.get('app_token');",
+              "pm.collectionVariables.set('tampered_jwe', t.slice(0, -6) + 'AAAAAA');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 401 ' + json().reason, () => { pm.response.to.have.status(401); pm.expect(json().reason).to.eql('ERR_JWE_DECRYPTION_FAILED'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{app}}/",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tampered_jwe}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST /api/logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{app}}/api/logout",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{app_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "app_token",
+      "value": ""
+    },
+    {
+      "key": "tampered_jwe",
+      "value": ""
+    }
+  ]
+}

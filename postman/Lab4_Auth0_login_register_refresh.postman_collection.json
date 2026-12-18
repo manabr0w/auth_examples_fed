@@ -1,0 +1,302 @@
+{
+  "info": {
+    "name": "Lab4 Auth0 login register refresh",
+    "description": "Lab 4. Start: REFRESH_BEFORE=295 ./tools.sh start lab4 node lab4/index.js (the token lives 300 s, so the refresh request sees it after a few seconds).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "POST /api/login with a wrong password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 401 ' + json().error, () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{app}}/api/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{user_email}}\",\n  \"password\": \"wrong-password\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "POST /api/login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 200, expires in ' + json().expires_in + ' s', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('app_token', json().token);",
+              "console.log('access token payload', jwtPart(json().token, 1));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{app}}/api/login",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "GET / with the token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 200, ' + json().username + ', token expires ' + new Date(json().token_expires_at * 1000).toLocaleTimeString(), () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{app}}/",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{app_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET / with a made-up token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 401 ' + json().error, () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{app}}/",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "abc.def.ghi",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET / a few seconds later: refreshed by the server",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Waits until fewer than REFRESH_BEFORE seconds are left.",
+              "setTimeout(() => {}, 6000);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const fresh = pm.response.headers.get('X-Access-Token');",
+              "pm.test('new token in X-Access-Token, expires ' + new Date(Number(pm.response.headers.get('X-Token-Exp')) * 1000).toLocaleTimeString(), () => pm.expect(fresh).to.be.a('string'));",
+              "if (fresh) pm.collectionVariables.set('app_token', fresh);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{app}}/",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{app_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST /api/register",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// A new throwaway user on every run.",
+              "pm.collectionVariables.set('reg_email', 'lab-pm-' + Date.now().toString(36) + '@example.com');",
+              "pm.collectionVariables.set('reg_password', 'Pm-' + Math.random().toString(36).slice(2, 12) + '-A9');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 200: user ' + pm.collectionVariables.get('reg_email') + ' created and logged in', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('app_token', json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{app}}/api/register",
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{reg_email}}\",\n  \"password\": \"{{reg_password}}\",\n  \"name\": \"Postman demo user\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "POST /api/logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const jwtPart = (t, i) => { const s = t.split('.')[i]; return JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4))); };",
+              "const json = () => { try { return pm.response.json(); } catch (e) { return {}; } };",
+              "",
+              "pm.test('HTTP 204: refresh token revoked', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{app}}/api/logout",
+        "description": "",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{app_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "app_token",
+      "value": ""
+    },
+    {
+      "key": "reg_email",
+      "value": ""
+    },
+    {
+      "key": "reg_password",
+      "value": ""
+    }
+  ]
+}
