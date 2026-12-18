@@ -40,7 +40,8 @@ const { need } = require('../common/env');
     };
     a.title(`Login at ${now.toISOString()} with role ${roleName}`);
     a.show(row);
-    const file = path.join(__dirname, '..', 'results', 'lab2', 'logins.jsonl');
+    // RESULTS_DIR=video keeps demo runs out of the log used in the report.
+    const file = path.join(process.env.RESULTS_DIR || path.join(__dirname, '..', 'results'), 'lab2', 'logins.jsonl');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.appendFileSync(file, JSON.stringify({ ...row, access_token: undefined }) + '\n');
 })();
