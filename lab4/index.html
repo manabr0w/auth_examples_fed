@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login (Auth0)</title>
+    <style>
+        html { height: 100%; }
+        body { height: 100%; margin: 0; font-family: Arial, Helvetica, sans-serif; display: grid; justify-items: center; align-items: center; background-color: #3a3a3a; }
+        #main-holder { width: 60%; min-height: 70%; display: grid; justify-items: center; align-content: center; gap: 14px; background-color: white; border-radius: 7px; box-shadow: 0 0 5px 2px black; padding: 20px; }
+        form { display: grid; justify-items: center; gap: 8px; }
+        .field { border: none; border-bottom: 1px solid #3a3a3a; border-radius: 3px; outline: none; padding: 0 0 5px 5px; width: 260px; }
+        button { width: 100%; padding: 7px; border: none; border-radius: 5px; color: white; font-weight: bold; background-color: #3a3a3a; cursor: pointer; }
+        #mode { background: none; color: #3a3a3a; text-decoration: underline; font-weight: normal; }
+        #error { color: #8a0000; font-size: 13px; font-weight: bold; min-height: 16px; }
+        #status { display: none; text-align: center; }
+        #events { font: 12px monospace; background: #f3f3f3; padding: 8px; width: 90%; max-height: 160px; overflow: auto; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<main id="main-holder">
+    <h1 id="header">Login</h1>
+    <form id="form">
+        <input class="field" type="email" id="login" placeholder="Email" required>
+        <input class="field" type="password" id="password" placeholder="Password" required>
+        <input class="field" type="text" id="name" placeholder="Name" style="display:none">
+        <button type="submit" id="submit">Login</button>
+    </form>
+    <button id="mode" type="button">Create an account</button>
+    <div id="error"></div>
+    <div id="status">
+        <h2 id="hello"></h2>
+        <div>Access token expires in <b id="left">-</b> s (<span id="exp"></span>)</div>
+        <p><a href="#" id="logout">Logout</a></p>
+    </div>
+    <div id="events"></div>
+</main>
+<script>
+    const $ = (id) => document.getElementById(id);
+    let registering = false;
+
+    const event = (text) => { $('events').textContent = `${new Date().toLocaleTimeString()} ${text}\n` + $('events').textContent; };
+    const getToken = () => sessionStorage.getItem('token');
+
+    const getExp = () => Number(sessionStorage.getItem('exp'));
+
+    async function check() {
+        const token = getToken();
+        if (!token) return;
+        const res = await fetch('/', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401) {
+            sessionStorage.removeItem('token');
+            event('server rejected the token, please log in again');
+            return location.reload();
+        }
+        const renewed = res.headers.get('X-Access-Token');
+        if (renewed) {
+            sessionStorage.setItem('token', renewed);
+            sessionStorage.setItem('exp', res.headers.get('X-Token-Exp'));
+            event(`token refreshed by the server, new exp ${new Date(getExp() * 1000).toLocaleTimeString()}`);
+        }
+        const data = await res.json();
+        sessionStorage.setItem('exp', data.token_expires_at);
+        $('form').style.display = $('mode').style.display = $('header').style.display = 'none';
+        $('status').style.display = 'block';
+        $('hello').textContent = `Hello ${data.username}`;
+        $('exp').textContent = new Date(getExp() * 1000).toLocaleTimeString();
+    }
+
+    setInterval(() => {
+        const token = getToken();
+        if (token) $('left').textContent = Math.round(getExp() - Date.now() / 1000);
+    }, 1000);
+    setInterval(check, 15000);
+    check();
+
+    $('mode').addEventListener('click', () => {
+        registering = !registering;
+        $('name').style.display = registering ? 'block' : 'none';
+        $('header').textContent = $('submit').textContent = registering ? 'Register' : 'Login';
+        $('mode').textContent = registering ? 'I have an account' : 'Create an account';
+    });
+
+    $('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('error').textContent = '';
+        const res = await fetch(registering ? '/api/register' : '/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ login: $('login').value, password: $('password').value, name: $('name').value }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            $('error').textContent = data.message || data.error || 'Invalid username and/or password';
+            return;
+        }
+        sessionStorage.setItem('token', data.token);
+        sessionStorage.setItem('exp', data.expires_at);
+        event(`${registering ? 'registered and logged in' : 'logged in'}, token expires in ${data.expires_in}s`);
+        check();
+    });
+
+    $('logout').addEventListener('click', async (e) => {
+        e.preventDefault();
+        await fetch('/api/logout', { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` } });
+        sessionStorage.clear();
+        location.reload();
+    });
+</script>
+</body>
+</html>

@@ -112,3 +112,4 @@ video/
 !.env.example
 .run/
 pki/
+results/lab2/logins.jsonl

@@ -31,8 +31,10 @@ async function tokenRequest(t, params) {
 
 const clientCredentials = (t) => tokenRequest(t, { grant_type: 'client_credentials', audience: t.mgmtAudience });
 
+// password-realm names the connection, so it also works on tenants without a default directory (kpi)
 const passwordGrant = (t, username, password, extra = {}) => tokenRequest(t, {
-    grant_type: 'password',
+    grant_type: 'http://auth0.com/oauth/grant-type/password-realm',
+    realm: t.connection,
     username,
     password,
     audience: t.audience,
